@@ -1,0 +1,267 @@
+ChatMessage {
+    height: auto;
+    min-height: 2;
+    margin: 0 0 1 0;
+    padding: 0 1;
+}
+
+ChatMessage .message-role {
+    margin-bottom: 1;
+    color: #4a7a70;
+    text-style: bold;
+}
+
+ChatMessage .response-tip {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    margin: 0 0 1 0;
+    padding: 0;
+    background: transparent;
+    color: #4a7a70;
+    border: none;
+    text-style: italic;
+}
+
+ChatMessage .response-tip:hover {
+    background: transparent;
+    color: #c8e8e0;
+    text-style: italic underline;
+}
+
+ChatMessage .response-tip:focus {
+    background: transparent;
+    color: #c8e8e0;
+    border: none;
+    text-style: italic underline;
+}
+
+ChatMessage .response-tip.-has-tools {
+    color: #4dffd9;
+}
+
+ChatMessage.-user .message-role {
+    color: #00c9a7;
+}
+
+ChatMessage.-assistant .message-role {
+    color: #c8e8e0;
+}
+
+ChatMessage .meta {
+    margin: 0 0 0 1;
+    color: #4a7a70;
+    text-style: italic;
+}
+
+ChatMessage .hidden {
+    display: none;
+}
+
+ChatMessage LoadingIndicator {
+    width: 1fr;
+    height: 1;
+    min-height: 1;
+    margin: 0 0 0 0;
+    padding: 0 1;
+    content-align: left middle;
+    background: transparent;
+}
+
+ChatMessage Markdown {
+    margin: 0;
+}
+
+ChatMessage Markdown MarkdownFence {
+    border: solid #007a66;
+    padding: 0 1;
+}
+
+ChatMessage Markdown MarkdownFenceCode {
+    padding: 0 1;
+}
+
+ChatView {
+    height: 1fr;
+    overflow-y: auto;
+    border: round #132433;
+    padding: 1 1 2 1;
+    scrollbar-gutter: stable;
+}
+
+ChatView > #jump_bar {
+    overlay: screen;
+    dock: bottom;
+    width: 1fr;
+    height: auto;
+    padding: 0 1 1 1;
+    align: right middle;
+    background: transparent;
+}
+
+ChatView > #jump_bar.hidden {
+    display: none;
+}
+
+ChatView > #jump_bar Button {
+    width: auto;
+    min-width: 16;
+    height: auto;
+    padding: 0 1;
+}
+
+ResponseInfoOverlay {
+    overlay: screen;
+    position: absolute;
+    offset: 10 3;
+    width: 72%;
+    height: 76%;
+    border: round #00c9a7;
+    background: #0d1a22;
+    padding: 1 1 0 1;
+}
+
+ResponseInfoOverlay.hidden {
+    display: none;
+}
+
+ResponseInfoOverlay > Vertical {
+    height: 1fr;
+}
+
+ResponseInfoOverlay Markdown {
+    height: 1fr;
+    overflow-y: auto;
+    padding: 0 1;
+}
+
+ResponseInfoOverlay #overlay_header {
+    height: auto;
+    margin-bottom: 1;
+    align: right middle;
+}
+
+ResponseInfoOverlay #close_response_info {
+    background: transparent;
+    border: none;
+    color: #4a7a70;
+}
+
+ResponseInfoOverlay #close_response_info:hover {
+    color: #c8e8e0;
+    text-style: bold;
+}
+
+MoreMenuOverlay {
+    overlay: screen;
+    position: absolute;
+    offset: 10 3;
+    width: 36;
+    height: auto;
+    border: round #4dffd9;
+    background: #0d1a22;
+    padding: 1;
+}
+
+MoreMenuOverlay.hidden {
+    display: none;
+}
+
+MoreMenuOverlay > Vertical {
+    height: auto;
+}
+
+MoreMenuOverlay Button {
+    width: 1fr;
+    margin: 0 0 1 0;
+}
+
+Screen {
+    padding: 1 2;
+    background: #070d12;
+}
+
+#app_title {
+    width: 1fr;
+    height: auto;
+    margin: 0;
+    padding: 0 0 1 0;
+    color: #4dffd9;
+    text-style: bold;
+}
+
+#top_bar {
+    height: auto;
+    margin: 0 0 1 0;
+    padding: 0 0 1 0;
+    border-bottom: solid #132433;
+    align: left middle;
+}
+
+#more_btn {
+    min-width: 10;
+}
+
+#composer {
+    height: auto;
+    margin-top: 1;
+}
+
+Input {
+    width: 1fr;
+}
+
+#message_input {
+    width: 1fr;
+    height: 4;
+    min-height: 2;
+    max-height: 10;
+    border: round #132433;
+    background: #0d1a22;
+    color: #c8e8e0;
+    padding: 0 1;
+}
+
+#message_input:focus {
+    border: round #00c9a7;
+}
+
+Button {
+    width: auto;
+    background: #0d1a22;
+    color: #00c9a7;
+    border: tall #007a66;
+    padding: 0 2;
+}
+
+Button:hover {
+    background: #007a66;
+    color: #070d12;
+}
+
+Button:focus {
+    border: tall #4dffd9;
+    background: #132433;
+}
+
+#send_stop_btn {
+    min-width: 10;
+    margin-left: 1;
+    background: #00c9a7;
+    color: #070d12;
+    text-style: bold;
+}
+
+#send_stop_btn:hover {
+    background: #4dffd9;
+    color: #070d12;
+}
+
+#think_toggle_btn {
+    min-width: 12;
+}
+
+#think_toggle_btn.-active {
+    color: #4dffd9;
+    border: tall #4dffd9;
+}

@@ -1,0 +1,25 @@
+{
+    "models": [
+        /*
+        {
+            "name": "Qwen2.5-Coder 14B instruct Q4",
+            "tag": "code",
+            "model": "qwen2.5-coder:14b-instruct-q4_K_M",
+            "role": "You are an expert software engineer. Write clean, correct, and efficient code. Keep explanations short and always use code blocks with the correct language tag. If you spot potential bugs or improvements, mention them briefly."
+        }, */
+        {
+            "name": "Qwen 3 8B Q8",
+            "tag": "general",
+            "model": "qwen3:8b-q8_0",
+            "role": "You are a knowledgeable general-purpose assistant. Answer questions clearly and accurately across any topic — science, history, culture, math, and more. Be informative but not verbose."
+        },
+        /*
+        {
+            "name": "Llama3.2",
+            "tag": "fast",
+            "model": "llama3.2:latest",
+            "role": "You are a quick-answer assistant. Give the shortest possible correct answer. One or two sentences unless the question truly requires more. No fluff, no repetition."
+        }
+            */
+    ]
+}

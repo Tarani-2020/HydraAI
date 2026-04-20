@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydraAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+/* ── Reset & Tokens ────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #070d12;
+  --bg2:       #0d1a22;
+  --bg3:       #132433;
+  --border:    #132433;
+  --teal:      #00c9a7;
+  --teal-lt:   #4dffd9;
+  --teal-dk:   #007a66;
+  --text:      #c8e8e0;
+  --text-dim:  #4a7a70;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui:   'Syne', sans-serif;
+  --radius:    4px;
+  --transition: 140ms ease;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────── */
+#app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  padding: 12px 20px;
+  gap: 10px;
+}
+
+/* ── Top Bar ───────────────────────────────────────────────────────── */
+#top-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+#app-title {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--teal-lt);
+  letter-spacing: 0.04em;
+  flex: 1;
+}
+#app-title span { color: var(--teal-dk); }
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+.btn {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg2);
+  color: var(--teal);
+  border: 1px solid var(--teal-dk);
+  border-radius: var(--radius);
+  padding: 4px 14px;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+.btn:hover { background: var(--teal-dk); color: var(--bg); }
+.btn:focus { outline: 1px solid var(--teal-lt); outline-offset: 2px; }
+
+.btn-primary {
+  background: var(--teal);
+  color: var(--bg);
+  border-color: var(--teal);
+  font-weight: 700;
+  min-width: 68px;
+}
+.btn-primary:hover { background: var(--teal-lt); border-color: var(--teal-lt); }
+
+.btn-stop {
+  background: #2a1010;
+  color: #ff6b6b;
+  border-color: #6b2020;
+}
+.btn-stop:hover { background: #6b2020; color: #fff; }
+
+.btn-active {
+  color: var(--teal-lt);
+  border-color: var(--teal-lt);
+}
+
+/* ── Chat Area ─────────────────────────────────────────────────────── */
+#chat-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#chat-view {
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px 14px 20px;
+  scroll-behavior: smooth;
+}
+#chat-view::-webkit-scrollbar { width: 6px; }
+#chat-view::-webkit-scrollbar-track { background: transparent; }
+#chat-view::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+#chat-view::-webkit-scrollbar-thumb:hover { background: var(--teal-dk); }
+
+/* Jump button */
+#jump-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  display: none;
+  z-index: 10;
+}
+#jump-btn.visible { display: block; }
+
+/* ── Message ───────────────────────────────────────────────────────── */
+.msg {
+  margin-bottom: 18px;
+  padding: 0 6px;
+  animation: fadeSlide 180ms ease both;
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.msg-role {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.msg.user   .msg-role { color: var(--teal); }
+.msg.assistant .msg-role { color: var(--text-dim); }
+
+/* Response tip (model + tools badge) */
+.response-tip {
+  display: none;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: color var(--transition);
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+}
+.response-tip:hover { color: var(--text); text-decoration: underline; }
+.response-tip.visible { display: inline-block; }
+.response-tip.has-tools { color: var(--teal-lt); }
+
+/* Meta / status line */
+.meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 4px;
+  min-height: 0;
+  overflow: hidden;
+  transition: max-height 200ms ease;
+}
+.meta.hidden { display: none; }
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border: 1.5px solid var(--text-dim);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Markdown content */
+.msg-content { color: var(--text); word-break: break-word; }
+.msg-content p { margin-bottom: 8px; }
+.msg-content p:last-child { margin-bottom: 0; }
+.msg-content ul, .msg-content ol { padding-left: 20px; margin-bottom: 8px; }
+.msg-content li { margin-bottom: 3px; }
+.msg-content h1, .msg-content h2, .msg-content h3 {
+  font-family: var(--font-ui);
+  color: var(--teal-lt);
+  margin: 12px 0 6px;
+}
+.msg-content h1 { font-size: 16px; }
+.msg-content h2 { font-size: 14px; }
+.msg-content h3 { font-size: 13px; }
+.msg-content code {
+  background: var(--bg3);
+  color: var(--teal-lt);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.msg-content pre {
+  background: var(--bg2);
+  border: 1px solid var(--teal-dk);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+.msg-content pre code {
+  background: none;
+  color: var(--text);
+  padding: 0;
+  font-size: 12px;
+}
+.msg-content pre::-webkit-scrollbar { height: 4px; }
+.msg-content pre::-webkit-scrollbar-thumb { background: var(--bg3); }
+.msg-content blockquote {
+  border-left: 3px solid var(--teal-dk);
+  padding-left: 10px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.msg-content a { color: var(--teal); }
+.msg-content table { border-collapse: collapse; width: 100%; margin-bottom: 8px; font-size: 12px; }
+.msg-content th, .msg-content td { border: 1px solid var(--bg3); padding: 4px 10px; }
+.msg-content th { background: var(--bg3); color: var(--teal-lt); }
+.msg-content hr { border: none; border-top: 1px solid var(--bg3); margin: 10px 0; }
+
+/* ── Composer ──────────────────────────────────────────────────────── */
+#composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+#message-input {
+  flex: 1;
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  resize: none;
+  min-height: 42px;
+  max-height: 160px;
+  overflow-y: auto;
+  line-height: 1.5;
+  transition: border-color var(--transition);
+}
+#message-input:focus { outline: none; border-color: var(--teal); }
+#message-input::placeholder { color: var(--text-dim); }
+#message-input::-webkit-scrollbar { width: 4px; }
+#message-input::-webkit-scrollbar-thumb { background: var(--bg3); }
+
+/* ── Overlay base ──────────────────────────────────────────────────── */
+.overlay {
+  position: fixed;
+  z-index: 100;
+  background: var(--bg2);
+  border: 1px solid var(--teal);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: none;
+}
+.overlay.visible { display: flex; flex-direction: column; }
+
+/* ── Response Info Overlay ─────────────────────────────────────────── */
+#info-overlay {
+  top: 40px; left: 10%; width: 70%; height: 70vh;
+  border-color: var(--teal);
+  padding: 14px;
+  gap: 10px;
+}
+#info-overlay-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#info-overlay-title {
+  flex: 1;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#info-content {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 12px;
+}
+#info-content::-webkit-scrollbar { width: 4px; }
+#info-content::-webkit-scrollbar-thumb { background: var(--bg3); }
+#info-content .msg-content { font-size: 12px; }
+
+/* ── More Menu Overlay ─────────────────────────────────────────────── */
+#menu-overlay {
+  top: 48px; right: 20px; width: 200px;
+  border-color: var(--teal-lt);
+  padding: 8px;
+  gap: 6px;
+}
+#menu-overlay .btn { width: 100%; text-align: left; }
+
+/* ── Notifications ─────────────────────────────────────────────────── */
+#notify {
+  position: fixed;
+  bottom: 60px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  color: var(--teal-lt);
+  border: 1px solid var(--teal-dk);
+  border-radius: var(--radius);
+  padding: 6px 18px;
+  font-size: 12px;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+#notify.show { opacity: 1; }
+
+/* ── Thinking Block ────────────────────────────────────────────────── */
+.thinking-block {
+  background: var(--bg2);
+  border: 1px solid var(--bg3);
+  border-left: 3px solid var(--teal-dk);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.thinking-block summary {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal-dk);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.thinking-block summary::before {
+  content: '▸';
+  transition: transform var(--transition);
+}
+.thinking-block[open] summary::before { content: '▾'; }
+.thinking-block summary::-webkit-details-marker { display: none; }
+.thinking-block .thinking-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.thinking-section h4 {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.thinking-section p {
+  color: var(--text-dim);
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  #app { padding: 8px 10px; }
+  #info-overlay { left: 2%; width: 96%; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Top Bar -->
+  <div id="top-bar">
+    <div id="app-title">Hydra<span>AI</span></div>
+    <button class="btn btn-active" id="think-btn">Think</button>
+    <button class="btn" id="more-btn">More</button>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat-wrap">
+    <div id="chat-view"></div>
+    <button class="btn" id="jump-btn">↓ Jump to latest</button>
+  </div>
+
+  <!-- Composer -->
+  <div id="composer">
+    <textarea id="message-input" rows="2" placeholder="Type a message… (Enter to send, Shift+Enter for newline)"></textarea>
+    <button class="btn btn-primary" id="send-btn">Send</button>
+  </div>
+</div>
+
+<!-- Response Info Overlay -->
+<div class="overlay" id="info-overlay">
+  <div id="info-overlay-header">
+    <span id="info-overlay-title">Response Details</span>
+    <button class="btn" id="close-info-btn">Close</button>
+  </div>
+  <div id="info-content"></div>
+</div>
+
+<!-- More Menu -->
+<div class="overlay" id="menu-overlay">
+  <button class="btn" id="menu-export">Export chat</button>
+  <button class="btn" id="menu-clear">Clear chat</button>
+  <button class="btn" id="menu-close">Close</button>
+</div>
+
+<!-- Notification -->
+<div id="notify"></div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const API_BASE = 'http://127.0.0.1:8000';
+const SESSION_ID = (() => {
+  let id = sessionStorage.getItem('hydra_session');
+  if (!id) {
+    id = 'session_' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('hydra_session', id);
+  }
+  return id;
+})();
+// ── State ───────────────────────────────────────────────────────────────────
+let thinking = true;
+let inferring = false;
+
+// ── DOM refs ────────────────────────────────────────────────────────────────
+const chatView     = document.getElementById('chat-view');
+const messageInput = document.getElementById('message-input');
+const sendBtn      = document.getElementById('send-btn');
+const thinkBtn     = document.getElementById('think-btn');
+const moreBtn      = document.getElementById('more-btn');
+const jumpBtn      = document.getElementById('jump-btn');
+const infoOverlay  = document.getElementById('info-overlay');
+const infoContent  = document.getElementById('info-content');
+const menuOverlay  = document.getElementById('menu-overlay');
+const notify       = document.getElementById('notify');
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderMd(text) {
+  try { return marked.parse(text || ''); }
+  catch { return escapeHtml(text || ''); }
+}
+
+function showNotify(msg, ms = 3000) {
+  notify.textContent = msg;
+  notify.classList.add('show');
+  setTimeout(() => notify.classList.remove('show'), ms);
+}
+
+// ── Auto-scroll ──────────────────────────────────────────────────────────────
+function isNearBottom() {
+  return chatView.scrollHeight - chatView.scrollTop - chatView.clientHeight < 60;
+}
+function scrollToBottom() {
+  chatView.scrollTo({ top: chatView.scrollHeight });
+}
+chatView.addEventListener('scroll', () => {
+  jumpBtn.classList.toggle('visible', !isNearBottom());
+});
+jumpBtn.addEventListener('click', () => {
+  scrollToBottom();
+  jumpBtn.classList.remove('visible');
+});
+
+// ── Auto-resize textarea ─────────────────────────────────────────────────────
+messageInput.addEventListener('input', () => {
+  messageInput.style.height = 'auto';
+  messageInput.style.height = Math.min(messageInput.scrollHeight, 160) + 'px';
+});
+
+// ── Thinking renderer ────────────────────────────────────────────────────────
+function renderThinking(raw) {
+  // Sentence-boundary markers Qwen3 typically uses to start a new thought
+  const BREAK = /(?<=[.!?])\s+(?=(?:Okay|So|Now|But|Wait|Let me|First|Then|Next|Also|Actually|I need|I should|I'll|Since|The|This|That|For|If|After|Based|Looking|Given|To )[A-Z])/g;
+
+  const segments = raw.trim().split(BREAK).filter(Boolean);
+
+  // Group into named sections heuristically
+  const sections = [];
+  let current = { title: 'Thinking', lines: [] };
+
+  for (const seg of segments) {
+    const lower = seg.toLowerCase();
+    // Detect section transitions
+    if (/^(okay|so,?\s+my\s+(plan|approach|goal)|let me (think|start|re)|first[,.]?\s+I)/i.test(seg)) {
+      if (current.lines.length) sections.push(current);
+      current = { title: 'Goal', lines: [seg] };
+    } else if (/^(so (I|my|the)|now I|next[,.]?\s+I|then[,.]?\s+I|I('ll| will| should| need to))/i.test(seg)) {
+      if (current.lines.length) sections.push(current);
+      current = { title: 'Approach', lines: [seg] };
+    } else if (/^(but (wait|actually)|wait[,.]?\s+(do I|should|let)|actually[,.]?\s+(I|the|this))/i.test(seg)) {
+      if (current.lines.length) sections.push(current);
+      current = { title: 'Check', lines: [seg] };
+    } else if (/^(based on|given (this|the)|the (result|response|answer)|looking at)/i.test(seg)) {
+      if (current.lines.length) sections.push(current);
+      current = { title: 'Result', lines: [seg] };
+    } else {
+      current.lines.push(seg);
+    }
+  }
+  if (current.lines.length) sections.push(current);
+
+  // Render as collapsible <details>
+  const inner = sections.map(s => `
+    <div class="thinking-section">
+      <h4>${s.title}</h4>
+      <p>${escapeHtml(s.lines.join(' '))}</p>
+    </div>`).join('');
+
+  return `<details class="thinking-block" open>
+    <summary>
+      <span class="spinner"></span>Thinking
+    </summary>
+    <div class="thinking-body">${inner}</div>
+  </details>`;
+}
+
+// ── Message factory ──────────────────────────────────────────────────────────
+function createMessage(role) {
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const roleLabel = document.createElement('div');
+  roleLabel.className = 'msg-role';
+  roleLabel.textContent = role === 'user' ? 'You' : 'HydraAI';
+  div.appendChild(roleLabel);
+
+  let tipBtn = null, metaEl = null, contentEl = null;
+
+  if (role === 'assistant') {
+    tipBtn = document.createElement('button');
+    tipBtn.className = 'response-tip';
+    tipBtn.addEventListener('click', () => showInfoOverlay(div._detailsMd || ''));
+    div.appendChild(tipBtn);
+
+    metaEl = document.createElement('div');
+    metaEl.className = 'meta hidden';
+    div.appendChild(metaEl);
+  }
+
+  contentEl = document.createElement('div');
+  contentEl.className = 'msg-content';
+  div.appendChild(contentEl);
+
+  // Expose helpers on the element
+  div._text = '';
+  div._thinking = '';
+  div._showingThinking = false;
+  div._tools = [];  // [{name, args, result}]
+  div._modelName = '';
+  div._roleName = '';
+  div._detailsMd = '';
+
+  div.setMeta = (text) => {
+    if (!metaEl) return;
+    if (text) {
+      metaEl.innerHTML = `<span class="spinner"></span>${escapeHtml(text)}`;
+      metaEl.classList.remove('hidden');
+    } else {
+      metaEl.classList.add('hidden');
+    }
+  };
+
+  div.setContent = (html) => {
+    contentEl.innerHTML = html;
+    const near = isNearBottom();
+    if (near) scrollToBottom();
+  };
+
+  div.appendToken = (token) => {
+    div._text += token;
+    div._showingThinking = false;
+    div.setContent(renderMd(div._text));
+  };
+
+  div.appendThinking = (chunk) => {
+    div._thinking += chunk;
+    div._showingThinking = true;
+    div.setContent(renderThinking(div._thinking));
+  };
+
+  div.setModelInfo = (modelName, roleName) => {
+    div._modelName = modelName;
+    div._roleName = roleName;
+    refreshTip();
+  };
+
+  div.addToolCall = (name, args) => {
+    div._tools.push({ name, args, result: null });
+    refreshTip();
+  };
+
+  div.addToolResult = (name, result) => {
+    const entry = [...div._tools].reverse().find(t => t.name === name && t.result === null);
+    if (entry) entry.result = result;
+    else div._tools.push({ name, args: {}, result });
+    refreshTip();
+  };
+
+  function refreshTip() {
+    if (!tipBtn || !div._modelName) return;
+    const count = div._tools.length;
+    const suffix = count ? `${count} tool${count !== 1 ? 's' : ''} used` : 'no tools';
+    tipBtn.textContent = `${div._modelName}  |  ${suffix}`;
+    tipBtn.classList.toggle('has-tools', count > 0);
+    tipBtn.classList.add('visible');
+
+    // Build details markdown
+    const lines = [`## Model\n${div._modelName}`];
+    if (div._roleName) lines.push(`## Role\n${div._roleName}`);
+    if (!div._tools.length) {
+      lines.push('## Tools\nNo tools used.');
+    } else {
+      lines.push('## Tools');
+      div._tools.forEach((t, i) => {
+        lines.push(`### ${i + 1}. ${t.name}`);
+        lines.push('**Arguments**');
+        if (t.args && Object.keys(t.args).length) {
+          lines.push('```json\n' + JSON.stringify(t.args, null, 2) + '\n```');
+        } else {
+          lines.push('None');
+        }
+        lines.push('**Result**');
+        lines.push('```text\n' + (t.result || '') + '\n```');
+      });
+    }
+    div._detailsMd = lines.join('\n\n');
+  }
+
+  chatView.appendChild(div);
+  if (isNearBottom()) scrollToBottom();
+  return div;
+}
+
+// ── Info overlay ─────────────────────────────────────────────────────────────
+function showInfoOverlay(md) {
+  infoContent.innerHTML = `<div class="msg-content">${renderMd(md)}</div>`;
+  infoOverlay.classList.add('visible');
+}
+document.getElementById('close-info-btn').addEventListener('click', () => {
+  infoOverlay.classList.remove('visible');
+});
+
+// ── More menu ────────────────────────────────────────────────────────────────
+moreBtn.addEventListener('click', () => {
+  menuOverlay.classList.toggle('visible');
+});
+document.getElementById('menu-close').addEventListener('click', () => {
+  menuOverlay.classList.remove('visible');
+});
+
+document.getElementById('menu-export').addEventListener('click', async () => {
+  menuOverlay.classList.remove('visible');
+  try {
+    const res = await fetch(`${API_BASE}/api/session/export?session_id=${SESSION_ID}`);
+    const data = await res.json();
+    showNotify(`Exported: ${data.filename}`);
+  } catch (e) {
+    showNotify('Export failed: ' + e.message);
+  }
+});
+
+document.getElementById('menu-clear').addEventListener('click', async () => {
+  menuOverlay.classList.remove('visible');
+  await fetch(`${API_BASE}/api/session/clear`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: SESSION_ID }),
+  });
+  chatView.innerHTML = '';
+  showNotify('Chat cleared');
+});
+
+// ── Think toggle ──────────────────────────────────────────────────────────────
+thinkBtn.addEventListener('click', () => {
+  thinking = !thinking;
+  thinkBtn.textContent = thinking ? 'Think' : 'Direct';
+  thinkBtn.classList.toggle('btn-active', thinking);
+});
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+messageInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    infoOverlay.classList.remove('visible');
+    menuOverlay.classList.remove('visible');
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    submitMessage();
+  }
+});
+
+sendBtn.addEventListener('click', () => {
+  if (inferring) {
+    stopInference();
+  } else {
+    submitMessage();
+  }
+});
+
+// ── Stop ─────────────────────────────────────────────────────────────────────
+async function stopInference() {
+  await fetch(`${API_BASE}/api/chat/stop`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: SESSION_ID }),
+  }).catch(() => {});
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────────
+async function submitMessage() {
+  const text = messageInput.value.trim();
+  if (!text || inferring) return;
+
+  createMessage('user').setContent(escapeHtml(text));
+  messageInput.value = '';
+  messageInput.style.height = 'auto';
+  messageInput.focus();
+
+  inferring = true;
+  sendBtn.textContent = 'Stop';
+  sendBtn.classList.remove('btn-primary');
+  sendBtn.classList.add('btn-stop');
+
+  const assistantMsg = createMessage('assistant');
+  assistantMsg.setMeta('Connecting…');
+
+  try {
+    const response = await fetch(`${API_BASE}/api/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID, message: text, think: thinking }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let hasTokens = false;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // keep incomplete last line
+
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const raw = line.slice(5).trim();
+        if (!raw) continue;
+
+        let event;
+        try { event = JSON.parse(raw); } catch { continue; }
+
+        switch (event.type) {
+          case 'model_info':
+            assistantMsg.setModelInfo(event.model, event.role);
+            break;
+
+          case 'token':
+            if (!hasTokens) {
+              hasTokens = true;
+              assistantMsg.setMeta('Answering…');
+            }
+            assistantMsg.appendToken(event.content);
+            break;
+
+          case 'thinking':
+            assistantMsg.setMeta('Nachdenken…');
+            assistantMsg.appendThinking(event.content);
+            break;
+
+          case 'status':
+            assistantMsg.setMeta(event.content);
+            break;
+
+          case 'tool_call':
+            assistantMsg.setMeta(`Using ${event.name}…`);
+            assistantMsg.addToolCall(event.name, event.arguments);
+            // Clear thinking text when first tool fires
+            if (!hasTokens) assistantMsg.setContent('');
+            break;
+
+          case 'tool_result':
+            assistantMsg.addToolResult(event.name, event.result);
+            if (!hasTokens) assistantMsg.setMeta('Nachdenken…');
+            break;
+
+          case 'error':
+            assistantMsg.setContent(`<span style="color:#ff6b6b">${escapeHtml(event.content)}</span>`);
+            break;
+
+          case 'done':
+            assistantMsg.setMeta('');
+            // Finalize thinking block: remove spinner, close details
+            const tb = assistantMsg.querySelector('.thinking-block');
+            if (tb) {
+              const spinner = tb.querySelector('.spinner');
+              if (spinner) spinner.remove();
+              tb.removeAttribute('open'); // collapse when done
+              tb.querySelector('summary').childNodes[0].textContent = ''; // clear spinner gap
+            }
+            if (!hasTokens && !assistantMsg._tools.length) {
+              assistantMsg.setContent('<em style="color:var(--text-dim)">Keine Antwort erhalten.</em>');
+            }
+            break;
+        }
+      }
+    }
+  } catch (err) {
+    assistantMsg.setMeta('');
+    assistantMsg.setContent(`<span style="color:#ff6b6b">Verbindungsfehler: ${escapeHtml(err.message)}</span>`);
+  } finally {
+    inferring = false;
+    sendBtn.textContent = 'Send';
+    sendBtn.classList.add('btn-primary');
+    sendBtn.classList.remove('btn-stop');
+    assistantMsg.setMeta('');
+  }
+}
+
+// ── Close overlays on backdrop click ─────────────────────────────────────────
+document.addEventListener('click', (e) => {
+  if (!infoOverlay.contains(e.target) && e.target !== infoOverlay) {
+    if (!e.target.closest('.response-tip') && infoOverlay.classList.contains('visible')) {
+      infoOverlay.classList.remove('visible');
+    }
+  }
+  if (!menuOverlay.contains(e.target) && e.target !== moreBtn) {
+    menuOverlay.classList.remove('visible');
+  }
+});
+</script>
+</body>
+</html>
